@@ -1,4 +1,5 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { CounterStorage } from '../../services/counter-storage';
 
 @Component({
   imports: [],
@@ -6,4 +7,7 @@ import { Component } from '@angular/core';
   styleUrl: './stats-page.css',
   templateUrl: './stats-page.html',
 })
-export class StatsPage {}
+export class StatsPage {
+  private storage = inject(CounterStorage);
+  private history = this.storage.history;
+}

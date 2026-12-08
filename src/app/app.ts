@@ -1,9 +1,9 @@
 import { Component, computed, signal, inject } from '@angular/core';
-import { TrackerPage } from './pages/tracker-page/tracker-page';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
 @Component({
   selector: 'app-root',
-  imports: [TrackerPage],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })

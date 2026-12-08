@@ -1,78 +1,107 @@
-# Angular Kompakt-Kurs: Vom Klick zum kleinen Web-Abenteuer
+# Angular Kompakt-Kurs: Von „Huch, es klickt!“ zur echten Web-App
 
-Wir bauen zusammen einen kleinen Tracker. Am Anfang kann er nur zählen. Dann bekommt er ein Gedächtnis, eigene Seiten, ein Formular und schließlich Kontakt zur Außenwelt. Unterwegs begegnen uns Standalone Components, Signals, Services, Routing und HTTP – nicht als Vokabeltest, sondern weil unser Tracker sie braucht.
+Schnapp dir einen Kaffee (oder zwei, falls TypeScript mal wieder streng guckt). In diesem Kurs bauen wir keinen langweiligen Taschenrechner aus den 90ern, sondern einen **Runden- & Werte-Tracker**, der Schritt für Schritt erwachsen wird.
 
-Die Idee: In jedem Schritt kommt ein Baustein dazu. Wenn etwas hakt, ist das kein Plot-Twist, sondern meistens Angular, das uns auf eine fehlende Verbindung hinweist.
+Am Anfang kann er nur bis drei zählen. Dann bekommt er ein Kurzzeit- und Langzeitgedächtnis, zieht in eigene Zimmer um, bekommt einen Türsteher für seine Formulare und telefoniert am Ende sogar mit einem echten Server.
 
----
+Und keine Sorge: Wenn Angular unterwegs mal rot aufleuchtet und meckert, hat es meistens keinen schlechten Tag, sondern will dir nur sagen: _„Hey, du hast vergessen, die beiden Kabel zusammenzustecken!“_
 
-<div style="page-break-before: always;"></div>
+## Schritt 1: Tooling, Projektstart & der erste Herzschlag
 
-## Schritt 1: Tooling, Projektstart & Grundstruktur
+Bevor wir große Sprünge machen, richten wir unsere kleine Werkstatt ein. Statt jeden Ordner und jede Datei mühsam von Hand zu basteln, nutzen wir die **Angular CLI** – unseren automatischen Kommandozeilen-Assistenten. Ein Befehl genügt, und er legt uns das komplette Grundgerüst inklusive Werkzeugkasten und lokalem Test-Server fix und fertig auf den Tisch – wie ein Baukasten, bei dem alle Grundplatten schon passend bereitliegen. _(Falls du schon C# oder React kennst: Denk an ein frisches Projekt in Visual Studio – nur dass Angular Router, Formulare und Struktur direkt ab Werk mitbringt.)_
 
-Noch ist die Bühne leer. Wir bauen das Fundament und geben der App ihren ersten Herzschlag: einen Zähler, der auf einen Klick reagiert.
+### Eine Komponente ist selten allein
 
-### Erklärung: Vite & Build-System in Angular
+Öffne `src/app/app.ts`. Hier wohnt deine Hauptkomponente `App`. Über der Klasse klebt ein `@Component(...)` – ein sogenannter **Decorator** (eine Art Etikett mit Bauanleitung für Angular). Der verrät Angular, wie diese Klasse ticken soll:
 
-Seit **Angular 17** nutzt die Angular CLI für neue Projekte standardmäßig das moderne `application`-Build-System. Du musst dafür keine Werkzeugkiste von Hand verdrahten:
+```typescript
+// src/app/app.ts
+import { Component } from '@angular/core';
 
-- **esbuild** ist der flinke Motor, der deinen Code baut.
-- **Vite** liefert den lokalen Entwicklungsserver und aktualisiert die App bei Änderungen schnell (HMR).
-- Die **Angular CLI** (`ng new`, `ng serve`, `ng build`) koordiniert das Ganze über `angular.json`. Eine eigene `vite.config.ts` brauchst du hier nicht.
-- **Standalone Components** sind der Standard: Für den Einstieg gibt es keine `NgModule`-Verwaltung und kein `app.module.ts`, das erst geweckt werden muss.
+@Component({
+  selector: 'app-root',
+  templateUrl: './app.html',
+  styleUrl: './app.css',
+})
+export class App {}
+```
+
+Schauen wir uns die drei wichtigsten Zutaten an:
+
+- **`selector` (Der Rufname):** Unter diesem HTML-Tag-Namen kannst du die Komponente später einbauen. In `src/index.html` steht `<app-root></app-root>` – genau dort schlüpft deine `App` beim Start hinein. _(Kleiner Merksatz: Wenn du eine Komponente später nur über den Router aufrufst, braucht sie im Template keinen eigenen HTML-Tag – einen Selector hat sie trotzdem.)_
+
+- **`templateUrl` (Das Gesicht):** Zeigt auf die HTML-Datei der Komponente. Der Pfad `./app.html` startet immer im selben Ordner wie die `.ts`-Datei. Für winzige Einzeiler geht alternativ `template: '<p>Hallo!</p>'` – aber **entweder** `templateUrl` **oder** `template`, niemals beide gleichzeitig, sonst weiß Angular nicht, wem es glauben soll.
+
+- **`styleUrl` (Das Outfit):** Optionales CSS nur für diese eine Komponente. Wenn du alles über globale Styles oder Tailwind erledigst, darf diese Zeile auch einfach fehlen.
+
+In diesem Kurs treten TypeScript-Klasse und HTML-Template meistens als unzertrennliches Duo auf – fast wie bei den Sith: Immer zu zweit sie sind, ein Logik-Teil und ein Anzeige-Teil.
+
+### Was steckt unter der Motorhaube? (Vite, esbuild & Standalone)
+
+Seit **Angular 17** hat Angular ordentlich Ballast abgeworfen:
+
+- **esbuild & Vite:** Kümmern sich im Hintergrund blitzschnell ums Bauen und den Live-Reload im Browser. Du musst keine `vite.config.ts` selbst zusammenbasteln – die Angular CLI regelt das über `angular.json`.
+
+- **Standalone Components:** Früher musste jede Komponente erst bei einem `NgModule` vorstellig werden und einen Passierschein abholen. Heute sind Komponenten **Standalone** – sie bringen ihre eigenen `imports` einfach selbst mit.
 
 ### Projekt anlegen & starten
 
 ```powershell
 npm install -g @angular/cli
 ng new mein-lernprojekt
-# Empfehlung für den Einstieg: Tailwind CSS wählen, SSR/SSG mit N (No) überspringen
+# Tipp für den Start: Tailwind CSS auswählen, SSR/SSG mit N (No) überspringen
 
 cd mein-lernprojekt
 ng serve
 ```
 
-Die App läuft anschließend unter `http://localhost:4200`. Falls der Browser zunächst nur die Angular-Startseite zeigt: alles nach Plan – unser Tracker ist noch nicht eingezogen.
+Ab auf `http://localhost:4200`! Wenn dort zunächst die hübsche Angular-Willkommensseite winkt: Alles bestens, der Motor schnurrt.
 
-### Wichtige Dateien in `src/app`
+### Wichtige Zimmer in `src/app`
 
-Hier wohnt die App. Die wichtigsten Räume sind:
+- `app.ts`: Das Gehirn deiner Einstiegs-Komponente.
 
-- `app.ts`: Root-Komponente (`App`). Enthält den `@Component`-Decorator und die TypeScript-Logik.
-- `app.html`: Das HTML-Template der Komponente.
-- `app.css`: Lokales Stylesheet der Komponente (inkl. Tailwind-Support).
-- `app.config.ts`: Zentrale App-Konfiguration (z. B. Router, HTTP-Client, globale Provider).
+- `app.html`: Das HTML-Gerüst dazu.
 
-### Praxisaufgabe 1: Erster reaktiver Counter mit Signals
+- `app.css`: Lokale CSS-Regeln nur für `App`.
 
-Zeit für den ersten sichtbaren Erfolg. Baue in `app.ts` und `app.html` einen einfachen Zähler:
+- `app.config.ts`: Der Sicherungskasten der gesamten App – hier schalten wir später Router und HTTP scharf.
 
-1. Erstelle in `app.ts` ein Signal `count = signal(0)` sowie eine Methode `increment()`, die den Wert über `this.count.update((v) => v + 1)` erhöht.
-2. Gib den Wert im Template per `{{ count() }}` aus (Signals werden zum Lesen wie Funktionen aufgerufen).
-3. Binde einen Button mit `(click)="increment()"` und teste den Live-Reload im Browser.
+### Praxisaufgabe 1: Dein erster reaktiver Zähler mit Signals
 
-### Zum Nachdenken
+Zeit, die Demo-Seite rauszuwerfen und den ersten Klick zum Leben zu erwecken:
 
-- Was muss Angular wissen, damit ein Klick auf den Button die Methode in `app.ts` aufrufen kann?
-- Was ist der Unterschied zwischen dem Signal `count` und seinem aktuellen Wert `count()`?
+1. Lege in `app.ts` ein Signal `count = signal(0)` an (denk an `import { Component, signal } from '@angular/core';`) und schreibe eine Methode `increment()`, die den Wert mit `this.count.update((v) => v + 1)` hochzählt.
 
----
+2. Zeige den Wert in `app.html` mit `{{ count() }}` an. **Wichtig:** Ein Signal ist wie eine kleine Box – um reinzuschauen, musst du sie mit `()` öffnen!
 
-<div style="page-break-before: always;"></div>
+3. Verpasse einem Button `(click)="increment()"` und beobachte im Browser, wie die Zahl ohne Neuladen hochklettert.
+
+### Kurz nachgehakt
+
+- Warum schreiben wir im Template `{{ count() }}` mit runden Klammern statt nur `{{ count }}`?
+
+- Was passiert, wenn du in `app.ts` versehentlich `template` **und** `templateUrl` gleichzeitig angibst?
 
 ## Schritt 2: Signals weiterdenken & Template-Control-Flow
 
-Ein Zähler ohne Gedächtnis ist schnell einsam. Jetzt lernt er Minus, Reset und Verlauf – und das Template entscheidet passend zum aktuellen Zustand, was angezeigt wird.
+Nur hochzählen ist auf Dauer ungefähr so spannend wie Farbe beim Trocknen zuzusehen. Jetzt bekommt unser Zähler ein Minus, einen Reset-Knopf und ein erstes Kurzzeitgedächtnis – und das Template lernt, selbst Entscheidungen zu treffen.
 
-### Erklärung: `computed()`, `@if` und `@for`
+### `computed()`, `@if` und `@for` – die neuen Superkräfte
 
-- **`computed()`:** Ein abgeleitetes Signal – wie eine Anzeige, die sich selbst neu berechnet, sobald sich ihre Grundlage ändert. Kein zweites Signal, das du von Hand auf dem Laufenden halten musst.
-- **`@if` / `@else`:** Die Abzweigung im Template: Wenn die Bedingung stimmt, zeige dies; sonst zeige das. Das ist der moderne Kontrollfluss anstelle von `*ngIf`.
-- **`@for` / `@empty`:** Die Wiederholungsschleife fürs Template (anstelle von `*ngFor`). Mit `track` kann Angular einen Eintrag seinem DOM-Element zuordnen und gezielt aktualisieren, statt die ganze Gästeliste neu aufzubauen.
-  - Bei Objekten mit ID: `track item.id`
-  - Bei primitiven Arrays ohne eigene ID (z. B. `number[]`): `track $index` (oder Wrapper-Objekte mit `crypto.randomUUID()` nutzen, wenn Einträge umsortiert oder mittendrin gelöscht werden).
+- **`computed()` (Der automatische Taschenrechner):** Du willst wissen, ob `count()` gerade ist oder wie groß das Doppelte ist? Speicher das bloß nicht in einem zweiten Signal, das du dann ständig von Hand nachziehen musst! Mit `computed()` definierst du eine Formel – Angular berechnet das Ergebnis nur dann neu, wenn sich die darin gelesenen Signals wirklich geändert haben.
 
-#### Syntax-Beispiel
+- **`@if` / `@else` (Die Weiche im HTML):** Statt des alten `*ngIf`-Zaubers schreibst du heute lesbare Blöcke direkt ins Template – fast wie in normalen Programmiersprachen.
+
+- **`@for` / `@empty` (Die Schleife mit eingebautem Leer-Plan):** Wiederholt HTML für jedes Element einer Liste. Und falls die Liste leer ist, springt automatisch `@empty` ein – ganz ohne extra `@if (list.length === 0)`.
+
+  - **Warum `track` Pflicht ist:** Stell dir `@for` wie einen Platzanweiser im Kino vor. Wenn ein Eintrag gelöscht oder verschoben wird, will Angular nicht alle 500 Stühle abreißen und neu aufbauen, sondern genau den einen Stuhl anfassen.
+
+  - Bei Objekten mit eindeutiger ID nimmst du `track item.id`.
+
+  - Bei einfachen Zahlen-Arrays (`number[]`), in denen dieselbe Zahl mehrfach vorkommen kann (z. B. `[5, 5, 5]`), nimmst du `track $index`, damit jede Position eindeutig bleibt.
+
+#### So sieht’s im Code aus
 
 ```typescript
 doubleCount = computed(() => this.count() * 2);
@@ -80,55 +109,68 @@ doubleCount = computed(() => this.count() * 2);
 
 ```html
 @if (count() > 5) {
-<p>Über 5!</p>
+<p>Oha, schon über 5!</p>
 } @else {
-<p>Noch klein...</p>
+<p>Noch ganz gemütlich unterwegs...</p>
 }
 
 <ul>
   @for (item of history(); track $index) {
   <li>{{ item }}</li>
   } @empty {
-  <li>Noch keine Einträge vorhanden.</li>
+  <li>Noch gähnende Leere im Verlauf.</li>
   }
 </ul>
 ```
 
 ### Praxisaufgabe 2: Runden- & Zwischenzeit-Tracker
 
-Gib dem Counter ein kleines Gedächtnis. Erweitere deinen Counter aus Schritt 1:
+Mach deinen Zähler fit für den Alltag:
 
-1. **Minus & Reset:** Ergänze Buttons für `-1` (darf nicht unter `0` fallen) und `Reset` (setzt `count` auf `0`).
-2. **Abgeleiteter Wert:** Erstelle ein `computed`-Signal `isEven`, das prüft, ob `count()` gerade ist (`count() % 2 === 0`), und gib per `@if` / `@else` im Template aus, ob die aktuelle Zahl **gerade** oder **ungerade** ist.
-3. **Verlauf speichern:**
-   - Lege ein Signal `history = signal<number[]>([])` an.
-   - Füge einen Button **„Wert merken“** hinzu, der den aktuellen `count()`-Wert zum Array hinzufügt.
-   - Gib alle gemerkten Werte über `@for` (inklusive `@empty`-Block) aus und achte auf einen gültigen `track`-Ausdruck (`track $index`), auch wenn dieselbe Zahl mehrfach gespeichert wird.
+1. **Minus & Reset:** Bau einen `-1`-Button (der aber nicht unter `0` rutscht – `Math.max(0, v - 1)` hilft!) und einen `Reset`-Button (`this.count.set(0)`).
 
-### Zum Nachdenken
+2. **Gerade oder ungerade?** Erstelle ein `computed`-Signal `isEven = computed(() => this.count() % 2 === 0)` und zeige mit `@if` / `@else` im Template an, ob die Zahl gerade oder ungerade ist.
 
-- Wann würdest du einen Wert mit `computed()` ableiten, statt ihn bei jeder Änderung selbst zu aktualisieren?
-- Warum braucht `@for` einen `track`-Ausdruck, und was könnte passieren, wenn die Liste verändert wird?
+3. **Verlauf merken:**
 
----
+   - Lege `history = signal<number[]>([])` an.
 
-<div style="page-break-before: always;"></div>
+   - Ein Button **„Wert merken“** hängt den aktuellen `count()`-Wert an das Array an (`this.history.update((list) => [...list, this.count()])` – wir bauen also ein neues Array statt das alte heimlich umzubiegen!).
+
+   - Gib die Liste mit `@for` (inklusive `@empty` und `track $index`) aus.
+
+### Kurz nachgehakt
+
+- Warum nutzen wir beim Hinzufügen `[...list, this.count()]` statt `list.push(...)`?
+
+- Wann greifst du zu `computed()` statt zu einem normalen `signal()`?
 
 ## Schritt 3: Komponenten zerlegen (`input()` & `output()`)
 
-Die Verlaufsliste wächst – Zeit, ihr eine eigene Bühne zu geben. Die Tracker-Seite behält die Daten, die Listen-Komponente kümmert sich um deren Darstellung und meldet zurück, wenn jemand etwas löschen möchte.
+Deine `app.html` wird langsam voll. Wenn eine Komponente gleichzeitig zählt, rechnet, Listen malt und Kaffee kocht, wird es Zeit für Arbeitsteilung!
 
-### Erklärung: Kommunikation zwischen Eltern- und Kind-Komponente
+Wir machen es wie bei einem guten Restaurant:
 
-In modernem Angular läuft die Kommunikation zwischen Komponenten über Signal-basierte Inputs und Outputs:
+- **Die Eltern-Komponente** ist der Küchenchef: Sie hat die Zutaten (`history()`) und entscheidet, was gelöscht wird.
 
-- **`input<T>()` / `input.required<T>()`:** Die Eltern-Komponente reicht Daten nach unten. Im Template stehen Inputs in **eckigen Klammern**: `[items]="history()"`.
-- **`output<T>()`:** Die Kind-Komponente meldet ein Ereignis nach oben. Sie ruft etwa `this.removeIndex.emit(index)` auf; die Eltern-Komponente empfängt den Wert über `$event`: `(removeIndex)="deleteItem($event)"`.
-- **Standalone Imports:** Jede Komponente muss die Bausteine, die ihr Template verwendet, in ihrem `imports: [...]`-Array aufführen. Angular rät nicht, welche Komponente du meinst.
+- **Die Kind-Komponente (`HistoryList`)** ist der Kellner: Sie bekommt den Teller (`input()`) und sagt in der Küche Bescheid, wenn ein Gast einen Eintrag abbestellt (`output()`). Sie löscht aber **nicht** selbst im fremden Kühlschrank herum!
 
-#### Syntax-Beispiel
+### Daten rein (`input()`), Events raus (`output()`)
+
+- **`input<T>()` / `input.required<T>()`:** Der Briefschlitz der Kind-Komponente. Alles, was von oben nach unten in eine Komponente hineinfließt, steht im Template in **eckigen Klammern**: `[items]="history()"`.
+
+- **`output<T>()`:** Die Klingel nach oben. Wenn in `HistoryList` jemand auf `×` klickt, feuert sie `this.removeIndex.emit(index)`. Die Eltern-Komponente lauscht mit **runden Klammern** darauf und fängt den Wert über `$event` auf: `(removeIndex)="deleteHistoryItem($event)"`.
+
+- **Merkhilfe für Klammern:** `[eckig]` = Daten gehen **in** die Komponente rein; `(rund)` = Ereignisse kommen **aus** der Komponente raus.
+
+- **Vergiss `imports` nicht!** Wenn `App` im HTML `<app-history-list />` benutzen will, muss `HistoryList` in `app.ts` im `imports: [...]`-Array stehen. Sonst guckt Angular dich fragend an: _„Kenn ich nicht, hab ich nicht eingeladen.“_
+
+#### So sieht’s im Code aus
 
 ```typescript
+// src/app/history-list/history-list.ts
+import { Component, input, output } from '@angular/core';
+
 @Component({
   selector: 'app-history-list',
   templateUrl: './history-list.html',
@@ -139,123 +181,149 @@ export class HistoryList {
 }
 ```
 
-### Praxisaufgabe 3: Verlauf in eigene Komponente auslagern
+### Praxisaufgabe 3: Die Verlaufsliste zieht in ihre eigene Komponente
 
-Wir geben der Liste jetzt einen eigenen Zuständigkeitsbereich:
+1. Lass dir von der CLI eine neue Komponente bauen:
 
-1. Generiere per CLI eine neue Komponente:
    ```powershell
    ng generate component history-list
    ```
-2. Definiere in `HistoryList` einen Pflicht-Input `items = input.required<number[]>()` und einen Output `removeIndex = output<number>()`.
-3. Verschiebe die `@for`-Liste in `history-list.html` und ergänze bei jedem Eintrag einen `×`-Button, der beim Klick `removeIndex.emit($index)` auslöst.
-4. Importiere `HistoryList` in `app.ts` (`imports: [HistoryList]`), binde `<app-history-list [items]="history()" (removeIndex)="deleteHistoryItem($event)" />` in `app.html` ein und entferne beim Event den entsprechenden Eintrag aus dem `history`-Signal.
 
-### Zum Nachdenken
+2. Definiere in `HistoryList` einen Pflicht-Input `items = input.required<number[]>()` und den Output `removeIndex = output<number>()`.
 
-- Warum werden die Einträge als Input an `HistoryList` übergeben, statt den Service direkt in der Listen-Komponente zu verwenden?
-- In welche Richtung fließen Daten über `input()` und in welche Richtung fließen Ereignisse über `output()`?
+3. Verschiebe deine `@for`-Schleife nach `history-list.html` (denk daran, dort jetzt `items()` statt `history()` zu lesen!) und setze hinter jeden Eintrag einen `×`-Button, der beim Klick `removeIndex.emit($index)` auslöst.
 
----
+4. Importiere `HistoryList` in `app.ts`, binde `<app-history-list [items]="history()" (removeIndex)="deleteHistoryItem($event)" />` in `app.html` ein und filtere in `deleteHistoryItem(indexToRemove: number)` den Eintrag sauber heraus:
 
-<div style="page-break-before: always;"></div>
+   ```typescript
+   this.history.update((list) => list.filter((_, idx) => idx !== indexToRemove));
+   ```
+
+### Kurz nachgehakt
+
+- Warum darf `HistoryList` das `items()`-Signal nicht selbst überschreiben, sondern meldet nur per `output()` den Index nach oben?
+
+- Was bedeutet der Unterstrich `_` in `.filter((_, idx) => idx !== indexToRemove)`?
 
 ## Schritt 4: Services, Dependency Injection & `effect()`
 
-Bis hierhin lebt der Verlauf im Arbeitsspeicher. Ein Neuladen der Seite wäre für ihn ungefähr so, als würde jemand mitten im Satz das Whiteboard abwischen. Wir lagern den gemeinsamen Zustand in einen Service aus und speichern ihn im Browser.
+Bisher hat unsere App ein echtes Goldfisch-Gedächtnis: Einmal `F5` gedrückt, und alle gemerkten Runden sind futsch. Außerdem wollen wir gleich eine zweite Seite für Statistiken bauen – und die braucht Zugriff auf **denselben** Verlauf!
 
-### Erklärung: Zentraler State & `inject()`
+Genau dafür gibt es **Services** – gemeinsame Daten- und Logik-Zentralen im Hintergrund, auf die jede Komponente zugreifen kann _(wer C# kennt: genau wie ein Singleton im Dependency-Injection-Container)_.
 
-Komponenten kümmern sich vor allem um die Oberfläche. Gemeinsame Logik, Datenhaltung und Persistenz ziehen wir in **Services** um:
+### Zentraler Speicher + automatischer Archivschreiber (`effect()`)
 
-- Mit `@Injectable({ providedIn: 'root' })` stellt Angular den Service app-weit als gemeinsame Instanz bereit.
-- Über `inject(MeinService)` holst du dir diese Instanz direkt in eine Komponente – ohne Konstruktor-Boilerplate.
-- **`effect(() => { ... })`:** Beobachtet gelesene Signals und führt bei Änderungen eine Nebenwirkung aus. Unser kleiner Archivschreiber kann so den Verlauf automatisch in `localStorage` ablegen.
+- **`@Injectable({ providedIn: 'root' })`:** Sagt Angular: _„Erstelle genau **eine** Instanz dieses Services für die gesamte App und gib sie jedem, der danach fragt.“_
 
-#### Syntax-Beispiel
+- **`inject(CounterStorage)`:** Dein Bestellschein in Komponenten (oder anderen Services). Kein langer Konstruktor nötig – du schreibst einfach `private storage = inject(CounterStorage);` als Klassenfeld.
+
+- **`effect(() => { ... })`:** Das Gegenstück zu `computed()`. Während `computed()` einen **neuen Wert ausrechnet**, führt `effect()` eine **Aktion nach außen** aus (einen sogenannten _Seiteneffekt_), sobald sich ein darin gelesenes Signal ändert – zum Beispiel den Verlauf als JSON-Text in `localStorage` zu speichern.
+
+  - **Wichtig:** `effect()` braucht einen sogenannten _Injection Context_. Im `constructor()` des Services ist dieser Kontext automatisch aktiv – deshalb steht `effect()` dort genau richtig.
+
+  - **Nicht vergessen:** `localStorage` kann nur Text (Strings) speichern! Also erst das Signal mit `this.history()` auslesen und dann mit `JSON.stringify(...)` verpacken (und beim Laden mit `JSON.parse(...)` wieder auspacken).
+
+#### So sieht’s im Code aus
 
 ```typescript
+// src/app/counter-storage.ts (oder services/counter-storage.ts)
+import { Injectable, effect, signal } from '@angular/core';
+
 @Injectable({ providedIn: 'root' })
 export class CounterStorage {
+  private readonly storageKey = 'history';
   history = signal<number[]>(this.loadFromStorage());
 
   constructor() {
     effect(() => {
-      localStorage.setItem('history', JSON.stringify(this.history()));
+      localStorage.setItem(this.storageKey, JSON.stringify(this.history()));
     });
+  }
+
+  add(value: number) {
+    this.history.update((list) => [...list, value]);
+  }
+
+  removeAt(indexToRemove: number) {
+    this.history.update((list) => list.filter((_, idx) => idx !== indexToRemove));
+  }
+
+  private loadFromStorage(): number[] {
+    const raw = localStorage.getItem(this.storageKey);
+    return raw ? (JSON.parse(raw) as number[]) : [];
   }
 }
 ```
 
-### Praxisaufgabe 4: `localStorage`-Persistenz über einen Service
+### Praxisaufgabe 4: Langzeitgedächtnis per `localStorage`
 
-Der Service wird zum verlässlichen Archiv: Speichern, Entfernen und Wiederherstellen laufen künftig über dieselbe Stelle.
+1. Erstelle den Service:
 
-1. Generiere einen Service:
    ```powershell
    ng generate service counter-storage
    ```
-2. Verwalte das `history`-Signal samt Methoden `add(value: number)` und `removeAt(index: number)` im `CounterStorage`-Service.
-3. Initialisiere das Signal beim Start mit den Daten aus `localStorage.getItem('history')` (Fallback: `[]`).
-4. Nutze `effect()` im Konstruktor des Services, um Änderungen an `history()` automatisch als JSON in `localStorage` zu speichern.
-5. Injiziere `CounterStorage` per `inject()` in `App` und prüfe, ob deine gemerkten Werte nach einem Browser-Reload (`F5`) erhalten bleiben.
 
-### Zum Nachdenken
+2. Verwalte `history`, `add(value: number)` und `removeAt(index: number)` im `CounterStorage`-Service.
 
-- Welche Vorteile hat es, den Verlauf in einem Service statt direkt in einer Seiten-Komponente zu speichern?
-- Warum ist das Schreiben in `localStorage` ein Seiteneffekt, und weshalb passt `effect()` dafür?
+3. Lade beim Start die vorhandenen Daten aus `localStorage` (und gib `[]` zurück, falls noch nichts gespeichert ist).
 
----
+4. Speichere Änderungen an `this.history()` per `effect()` im `constructor()` automatisch in `localStorage`.
 
-<div style="page-break-before: always;"></div>
+5. Hole dir `CounterStorage` per `inject(CounterStorage)` in `App` und teste, ob deine Werte nach `F5` brav wieder auftauchen.
+
+### Kurz nachgehakt
+
+- Warum markieren wir `loadFromStorage()` und `storageKey` im Service als `private`?
+
+- Warum gehört `localStorage.setItem(...)` in ein `effect()` und nicht in ein `computed()`?
 
 ## Schritt 5: Seiten vorbereiten, dann Routing & Navigation
 
-Der Tracker hat jetzt genug erlebt, um nicht mehr auf einer einzigen Fläche herumstehen zu müssen. Wir richten zuerst eigene Seiten ein – und erst danach den Router. So lernt unser künftiger Wegweiser seine Ziele kennen, bevor er jemanden losschickt.
+Unsere App wird jetzt zur **SPA (Single Page Application)**. Das heißt: Der Browser lädt die Seite beim Start **ein einziges Mal**. Wenn du danach auf „Statistik“ klickst, tauscht Angular blitzschnell nur den Inhalt in der Mitte aus – ohne weißen Bildschirm, ohne Server-Neuladen und ohne dass dein `CounterStorage` sein Gedächtnis verliert.
 
----
+Bevor wir aber den Router als Verkehrspolizisten einstellen, richten wir erst einmal sauber zwei eigene „Seiten“-Komponenten ein und testen sie ganz bodenständig direkt im Template. So siehst du sofort, **warum** der Router uns gleich das Leben rettet!
 
-### Vorbereitung: Tracker-Seite auslagern (noch ohne Router)
+### Etappe A: Tracker in eine eigene Seite umziehen (noch ohne Router)
 
-Erst bekommt der Zähler ein eigenes Zuhause. Das ist noch keine Navigation: Wir räumen nur die bisherige Oberfläche aus der Root-Komponente in `TrackerPage`.
+1. **Tracker-Seite anlegen:**
 
-1. **Tracker-Seite erzeugen:**
    ```powershell
    ng generate component pages/tracker-page
    ```
-2. **Bisherige Elemente verschieben:** Verschiebe den bisher in `App` und `app.html` aufgebauten Zähler samt Signal-Logik, Buttons und Anzeige in `TrackerPage` und `tracker-page.html`. Binde dort auch weiterhin `HistoryList` ein und verwende den `CounterStorage`-Service. Passe die relativen Importpfade an den neuen Ordner an.
-   Die Importpfade müssen an den neuen Standort angepasst werden:
+
+2. **Code umziehen:** Verschiebe deinen Zähler (Signals, Methoden, HTML, `HistoryList` und `CounterStorage`) aus `App` in `TrackerPage` (`tracker-page.ts` und `tracker-page.html`).
+   _Achtung bei den Importpfaden!_ Weil `TrackerPage` jetzt eine Etage tiefer in `src/app/pages/tracker-page/` wohnt, musst du zweimal `../` hochklettern:
+
    ```typescript
    import { HistoryList } from '../../history-list/history-list';
-   import { CounterStorage } from '../../services/counter-storage';
+   import { CounterStorage } from '../../counter-storage'; // ggf. '../../services/counter-storage'
    ```
 
-3. **TrackerPage vorübergehend in App anzeigen:** Importiere `TrackerPage` in `app.ts` und trage sie in `imports` ein. Ersetze den bisherigen Seiteninhalt in `app.html` vorübergehend durch `<app-tracker-page />`. Prüfe, dass der Tracker wie zuvor funktioniert. Den Router richten wir noch nicht ein.
+3. **Kurz in `App` einhängen:** Importiere `TrackerPage` in `app.ts` (`imports: [TrackerPage]`) und schreibe in `app.html` vorübergehend nur `<app-tracker-page />`. Läuft alles noch wie vorher? Perfekt!
 
-### Danach: Statistik-Seite kurz direkt anzeigen
+### Etappe B: Statistik-Seite bauen & kurz Probe stehen lassen
 
-Auch die Statistik darf einmal auf die Bühne – zunächst per direktem Komponententausch, ganz ohne Router-Zauberei.
+1. **Statistik-Seite anlegen:**
 
-1. **Statistik-Seite erzeugen:**
    ```powershell
    ng generate component pages/stats-page
    ```
-2. Importiere `StatsPage` vorübergehend in `app.ts` und ersetze `<app-tracker-page />` in `app.html` kurz durch `<app-stats-page />`. So siehst du die neue Komponente zunächst ohne Routing.
-3. Stelle anschließend `<app-tracker-page />` wieder her und entferne den vorübergehenden `StatsPage`-Import. Jetzt sind beide Seiten vorbereitet – erst im nächsten Abschnitt beginnen wir mit dem eigentlichen Routing.
 
----
+2. **Direkt-Test im Template:** Tausche in `app.ts` und `app.html` vorübergehend `<app-tracker-page />` gegen `<app-stats-page />` aus.
+   _(Warum nicht einfach in `app.ts` `templateUrl: './pages/stats-page/stats-page.html'` ändern? Weil dann zwar das HTML geladen würde, aber die TypeScript-Logik der Klasse `StatsPage` fehlen würde! Eine Komponente ist immer ein Gesamtpaket.)_
 
-### Jetzt beginnt das eigentliche Routing
+3. **Der Aha-Moment:** Im Browser siehst du jetzt die Statistik-Seite – aber du kommst ohne Code-Änderung nicht mehr zurück zum Tracker. Genau dieses Problem löst jetzt der Router! Entferne den direkten `<app-stats-page />`-Aufruf wieder, gleich übernimmt `<router-outlet />`.
 
-Jetzt sind die Seiten bereit. Der Router übernimmt ab hier die Rolle des Wegweisers: URL rein, passende Seite raus.
+### Etappe C: Jetzt übernimmt der Router!
 
----
+Damit Seitenwechsel per URL (`/` und `/stats`) und Klick funktionieren, spielen drei Dateien zusammen:
 
-### 1. Wie der Angular-Router funktioniert & wie `Routes` ausgewertet werden
+#### 1. Der Fahrplan: `src/app/app.routes.ts`
 
-In `src/app/app.routes.ts` definierst du ein Array vom Typ `Routes` (`Route[]`). Stell dir die Einträge wie Wegweiser an einer Kreuzung vor: Angular prüft sie **von oben nach unten** und nimmt den **ersten Treffer**, der zur aktuellen URL passt.
+Hier legst du fest, welche URL zu welcher Komponente führt. Angular liest diese Liste **von oben nach unten** und nimmt den ersten Treffer:
 
 ```typescript
+// src/app/app.routes.ts
 import { Routes } from '@angular/router';
 import { TrackerPage } from './pages/tracker-page/tracker-page';
 import { StatsPage } from './pages/stats-page/stats-page';
@@ -263,172 +331,22 @@ import { StatsPage } from './pages/stats-page/stats-page';
 export const routes: Routes = [
   { path: '', component: TrackerPage },
   { path: 'stats', component: StatsPage },
-  // Wildcard-Route immer ans Ende setzen!
+  // Die Wildcard '**' fängt alle Tippfehler in der URL ab – MUSS immer ganz unten stehen!
   { path: '**', redirectTo: '' },
 ];
 ```
 
-Damit der Wegweiser nicht in die falsche Straße zeigt, gelten ein paar Regeln:
+- **Kein führender Slash:** Im `routes`-Array schreibst du `'stats'`, nicht `'/stats'`. Der leere String `''` steht für die Startseite (`/`).
 
-- **Kein führender Slash bei `path`:** Du schreibst `'stats'`, nicht `'/stats'`. Der leere String `''` steht für die Startseite (`/`).
-- **Reihenfolge zählt:** Spezifische Pfade stehen vor allgemeinen Pfaden. Die Wildcard-Route `{ path: '**', redirectTo: '' }` fängt alles ab, was vorher nicht gematcht hat – sie muss deshalb immer ganz unten stehen, sonst überschreibt sie andere Routen.
-- **Lazy Loading mit `loadComponent`:** Größere Seiten müssen nicht alle sofort mitreisen. Du kannst eine Komponente erst laden lassen, wenn jemand ihre Route aufruft:
+- **Bonus-Wissen (Lazy Loading):** Bei großen Seiten kannst du statt `component: StatsPage` auch `loadComponent: () => import('./pages/stats-page/stats-page').then(m => m.StatsPage)` schreiben – dann wird der Code dieser Seite erst heruntergeladen, wenn wirklich jemand draufklickt.
 
-```typescript
-{
-  path: 'stats',
-  loadComponent: () =>
-    import('./pages/stats-page/stats-page').then((m) => m.StatsPage),
-}
+#### 2. Der Anschluss im Sicherungskasten: `src/app/app.config.ts`
 
-```
-
-Das verkleinert das initiale Bundle der App – gerade bei größeren Seiten ein echter Vorteil.
-
----
-
-### 2. `<router-outlet />` als Platzhalter im Template
-
-`<router-outlet />` gehört in das Template der Root-Komponente – in diesem Kurs also in `src/app/app.html`. Denk an eine freie Stelle auf der Bühne: Genau dort setzt Angular die gerade aktive Seite ein. Die app-weite Navigation bleibt meist außerhalb davon, das Outlet steht innerhalb von `<main>`.
-
-```html
-<nav>
-  <!-- routerLink-Navigation bleibt beim Seitenwechsel sichtbar -->
-</nav>
-<main>
-  <router-outlet />
-</main>
-```
-
-Damit Angular diese Bühnenöffnung erkennt und eine Seite einsetzen kann, müssen drei Dinge zusammenspielen:
-
-1. **`RouterOutlet` importieren:** Die Root-Komponente ist standalone. Importiere die Direktive in `app.ts` und füge sie im `imports`-Array der `App`-Komponente hinzu:
-   ```typescript
-   import { Component } from '@angular/core';
-   import { RouterOutlet } from '@angular/router';
-
-   @Component({
-     selector: 'app-root',
-     imports: [RouterOutlet],
-     templateUrl: './app.html',
-   })
-   export class App {}
-   ```
-   Wenn `App` bereits andere Template-Abhängigkeiten wie `RouterLink` verwendet, müssen auch diese im selben `imports`-Array stehen.
-2. **Router konfigurieren:** In `app.config.ts` muss `provideRouter(routes)` im `providers`-Array stehen. Das `routes`-Array ordnet URLs wie `''` und `'stats'` den Seiten-Komponenten zu:
-   ```typescript
-   import { ApplicationConfig } from '@angular/core';
-   import { provideRouter } from '@angular/router';
-   import { routes } from './app.routes';
-
-   export const appConfig: ApplicationConfig = {
-     providers: [provideRouter(routes)],
-   };
-   ```
-   Falls bereits andere Provider vorhanden sind, behalte sie bei und ergänze `provideRouter(routes)` im bestehenden Array.
-3. **Outlet an der richtigen Stelle verwenden:** In `app.html` ersetzt `<router-outlet />` den bisherigen direkten Seitenaufruf wie `<app-tracker-page />`. Schreibe die Seiten-Komponente nicht in den Router-Outlet hinein – der Router setzt sie selbst an diese Stelle.
-
-Wenn Angular `router-outlet` als unbekannt meldet, fehlt normalerweise `RouterOutlet` in den `imports` von `App`. Wenn das Outlet zwar erkannt wird, aber keine Seite erscheint, prüfe `provideRouter(routes)` und ob die aktuelle URL zu einer Route passt.
-
-Sobald eine Route aktiv wird, instanziiert Angular die zugehörige Komponente und platziert sie **direkt als Geschwister-Element nach `<router-outlet />`** (nicht _darin_ verschachtelt). Alles, was in `app.html` **außerhalb** des Outlets steht (z. B. Navbar, Footer, Toast-Leiste), bleibt beim Seitenwechsel dauerhaft erhalten. Die aktive Seiten-Komponente wird beim Routenwechsel zerstört und bei der Rückkehr neu erzeugt; Singleton-Services (`providedIn: 'root'`) behalten ihren State im Speicher.
-
----
-
-### 3. `routerLink`, `routerLinkActive` und `exact: true`
-
-Ein normales `<a href="/stats">` schickt den Browser auf eine komplette neue Anfrage – inklusive möglichem Verlust von Zustand im Arbeitsspeicher. `routerLink` nimmt den Klick entgegen und lässt den Router innerhalb der App navigieren, ohne den großen Umweg über einen vollständigen Seiten-Reload.
-
-```html
-<nav class="flex gap-4">
-  <a
-    routerLink="/"
-    routerLinkActive="text-blue-400 font-semibold underline"
-    [routerLinkActiveOptions]="{ exact: true }"
-  >
-    Tracker
-  </a>
-
-  <a routerLink="/stats" routerLinkActive="text-blue-400 font-semibold underline"> Statistik </a>
-</nav>
-```
-
-Warum `[routerLinkActiveOptions]="{ exact: true }"` bei `/` so wichtig ist:
-
-- Standardmäßig prüft `routerLinkActive`, ob der aktuelle Pfad mit dem Link-Pfad **beginnt**.
-- Auf der Route `/stats` beginnt die URL ebenfalls mit `/` – ohne `exact: true` wäre der „Tracker“-Link auf der „Statistik“-Seite also ebenfalls als aktiv markiert. Mit `{ exact: true }` leuchtet „Tracker“ nur dann aktiv, wenn die URL wirklich exakt `/` ist.
-
----
-
-### 4. Programmatische Navigation mit `Router`
-
-Manchmal soll nicht ein Link, sondern deine Programmlogik den Ortswechsel auslösen – etwa nach dem Speichern. Dafür kannst du `Router` aus `@angular/router` injizieren:
+Hier schaltest du den Router mit `provideRouter(routes)` für die App scharf:
 
 ```typescript
-import { Component, inject } from '@angular/core';
-import { Router } from '@angular/router';
-
-@Component({ ... })
-export class TrackerPage {
-  private router = inject(Router);
-
-  goToStats() {
-    this.router.navigate(['/stats']);
-    // Alternativ: this.router.navigateByUrl('/stats');
-  }
-}
-
-```
-
----
-
-### 5. Route-Parameter & `withComponentInputBinding()`
-
-Eine URL kann mehr erzählen als nur den Namen der Seite. Bei `/entry/3` steckt zum Beispiel die ID `3` im Pfad. Mit `withComponentInputBinding()` kann Angular diesen Parameter direkt an ein `input()`-Signal der Zielkomponente weiterreichen – ohne zusätzliches `ActivatedRoute`-Boilerplate:
-
-```typescript
-// app.config.ts
+// src/app/app.config.ts
 import { ApplicationConfig } from '@angular/core';
-import { provideRouter, withComponentInputBinding } from '@angular/router';
-import { routes } from './app.routes';
-
-export const appConfig: ApplicationConfig = {
-  providers: [provideRouter(routes, withComponentInputBinding())],
-};
-```
-
-In `app.routes.ts`:
-
-```typescript
-{ path: 'entry/:id', component: EntryDetailPage }
-
-```
-
-In `entry-detail-page.ts`:
-
-```typescript
-import { Component, input } from '@angular/core';
-
-@Component({
-  selector: 'app-entry-detail-page',
-  template: `<p>Eintrag-ID aus der URL: {{ id() }}</p>`,
-})
-export class EntryDetailPage {
-  // Name des input() muss zum Parameter-Namen :id in der Route passen
-  id = input.required<string>();
-}
-```
-
-_(Hinweis: Route-Parameter kommen aus der URL immer zunächst als `string` – bei Bedarf wandelst du sie im `computed()` mit `Number(this.id())` um.)_
-
----
-
-### Detaillierte Umsetzung der Praxisaufgabe 5
-
-#### 1. Router-Routen definieren
-
-Lege die Zuordnungen zwischen URL und Seiten in `app.routes.ts` an (das Beispiel steht weiter oben). Registriere die Routen anschließend in `app.config.ts`, indem du `provideRouter(routes)` zu den vorhandenen `providers` hinzufügst:
-
-```typescript
 import { provideRouter } from '@angular/router';
 import { routes } from './app.routes';
 
@@ -437,13 +355,18 @@ export const appConfig: ApplicationConfig = {
 };
 ```
 
-Falls `app.config.ts` bereits weitere Provider enthält, behalte sie bei und ergänze `provideRouter(routes)` im bestehenden `providers`-Array.
+_(Falls in deiner `app.config.ts` schon andere Provider drinstehen, lass sie einfach drin und ergänze `provideRouter(routes)` im Array.)_
 
-#### 2. `App` (`app.ts` & `app.html`) auf Navigation + `<router-outlet />` reduzieren
+#### 3. Die Bühne & die Wegweiser: `src/app/app.ts` und `src/app/app.html`
 
-In `app.ts` importierst du die Router-Direktiven:
+In `app.html` bleibt alles stehen, was auf **jeder** Seite sichtbar sein soll (z. B. die Navigationsleiste). Dort, wo die Seiten wechseln sollen, setzt du den Platzhalter `<router-outlet />`. Angular schiebt die aktive Komponente automatisch direkt **unterhalb** dieses Platzhalters ins DOM.
+
+- **Wichtig für Links:** Nimm niemals `<a href="/stats">`, sonst lädt der Browser die komplette Seite neu! Mit `routerLink="/stats"` fängt Angular den Klick ab und wechselt die Seite intern.
+
+- **Der `exact: true`-Trick:** `routerLinkActive` hebt den aktiven Link optisch hervor. Da `/stats` ebenfalls mit `/` anfängt, wäre der Link `routerLink="/"` ohne `[routerLinkActiveOptions]="{ exact: true }"` **immer** mitbeleuchtet. Mit `exact: true` leuchtet „Tracker“ wirklich nur auf `/`.
 
 ```typescript
+// src/app/app.ts
 import { Component } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
@@ -456,9 +379,8 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 export class App {}
 ```
 
-In `app.html` baust du die Navigation und den Outlet ein:
-
 ```html
+<!-- src/app/app.html -->
 <div class="min-h-screen bg-slate-900 text-slate-100">
   <nav class="flex gap-6 px-6 py-4 bg-slate-950 border-b border-slate-800">
     <a
@@ -484,139 +406,49 @@ In `app.html` baust du die Navigation und den Outlet ein:
 </div>
 ```
 
-#### 3. `TrackerPage`-Umzug überprüfen
+_(Bonus-Wissen für später: Wenn du aus TypeScript heraus navigieren willst – etwa nach dem Speichern –, injizierst du `private router = inject(Router)` und rufst `this.router.navigate(['/stats'])` auf. Und wenn du mal URL-Parameter wie `/entry/:id` brauchst, reicht `provideRouter(routes, withComponentInputBinding())` in `app.config.ts`, um `:id` direkt als `id = input.required<string>()` in der Zielkomponente zu empfangen!)_
 
-Die bisherige Tracker-Logik wurde vor dem Routing nach `TrackerPage` verschoben. Prüfe, dass `tracker-page.ts` weiterhin `CounterStorage` per `inject(CounterStorage)` und `HistoryList` in `imports` verwendet:
+### Praxisaufgabe 5: Statistik-Seite mit Live-Auswertung fertigstellen
 
-```typescript
-import { Component, computed, inject, signal } from '@angular/core';
-import { CounterStorage } from '../../counter-storage'; // Pfad ggf. anpassen
-import { HistoryList } from '../../history-list/history-list'; // Pfad ggf. anpassen
+Richte das Routing wie oben ein und baue in `StatsPage` die Kennzahlen aus `CounterStorage` ein:
 
-@Component({
-  selector: 'app-tracker-page',
-  imports: [HistoryList],
-  templateUrl: './tracker-page.html',
-  styleUrl: './tracker-page.css',
-})
-export class TrackerPage {
-  private storage = inject(CounterStorage);
+1. Injiziere `CounterStorage` in `StatsPage` (`private storage = inject(CounterStorage)`).
 
-  count = signal(0);
-  history = this.storage.history;
-  isEven = computed(() => this.count() % 2 === 0);
+2. Berechne per `computed()` aus `this.storage.history()`:
 
-  increment() {
-    this.count.update((v) => v + 1);
-  }
+   - `totalCount`: Anzahl der Einträge (`list.length`)
 
-  decrement() {
-    this.count.update((v) => Math.max(0, v - 1));
-  }
+   - `maxValue`: Größter Wert – **Falle vermeiden:** `Math.max(...[])` ergibt in JavaScript `-Infinity`! Prüfe also vorher `list.length > 0 ? Math.max(...list) : null`.
 
-  reset() {
-    this.count.set(0);
-  }
+   - `minValue`: Kleinster Wert (`list.length > 0 ? Math.min(...list) : null`, sonst käme `+Infinity` heraus).
 
-  saveValue() {
-    this.storage.add(this.count());
-  }
+   - `averageValue`: Durchschnitt auf 2 Nachkommastellen gerundet (`Number((sum / list.length).toFixed(2))`), bei leerer Liste `null`.
 
-  deleteHistoryItem(index: number) {
-    this.storage.removeAt(index);
-  }
-}
-```
+3. Zeige in `stats-page.html` per `@if (totalCount() === 0)` einen freundlichen Hinweis und im `@else`-Block die vier Kennzahlen-Karten an.
 
-#### 4. Statistik-Logik in `StatsPage` ergänzen
+4. Teste das Wechselspiel: Merk dir im Tracker ein paar Zahlen, klick auf „Statistik“, lösch im Tracker wieder eine Zahl und schau, wie die Statistik live mitrechnet!
 
-Die `StatsPage` wurde vor dem Routing angelegt. Ergänze nun die Statistik-Logik. Achte bei leeren Arrays darauf, dass `Math.max(...[])` `-Infinity` und `Math.min(...[])` `Infinity` liefert – ein `if (list.length === 0)` verhindert unschöne Werte in der UI:
+### Kurz nachgehakt
 
-```typescript
-import { Component, computed, inject } from '@angular/core';
-import { CounterStorage } from '../../counter-storage'; // Pfad ggf. anpassen
+- Warum wäre der Link `routerLink="/"` auf `/stats` ohne `[routerLinkActiveOptions]="{ exact: true }"` ebenfalls aktiv markiert?
 
-@Component({
-  selector: 'app-stats-page',
-  imports: [],
-  templateUrl: './stats-page.html',
-  styleUrl: './stats-page.css',
-})
-export class StatsPage {
-  private storage = inject(CounterStorage);
-  private history = this.storage.history;
-
-  totalCount = computed(() => this.history().length);
-
-  maxValue = computed(() => {
-    const list = this.history();
-    return list.length > 0 ? Math.max(...list) : null;
-  });
-
-  minValue = computed(() => {
-    const list = this.history();
-    return list.length > 0 ? Math.min(...list) : null;
-  });
-
-  averageValue = computed(() => {
-    const list = this.history();
-    if (list.length === 0) return null;
-    const sum = list.reduce((acc, val) => acc + val, 0);
-    return Number((sum / list.length).toFixed(2));
-  });
-}
-```
-
-Und in `stats-page.html` kannst du die Werte per `@if` sauber anzeigen:
-
-```html
-<div class="space-y-4">
-  <h1 class="text-2xl font-bold">Statistik</h1>
-
-  @if (totalCount() === 0) {
-  <p class="text-slate-400">Noch keine gemerkten Werte vorhanden.</p>
-  } @else {
-  <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
-    <div class="p-4 rounded bg-slate-800">
-      <div class="text-xs text-slate-400">Anzahl</div>
-      <div class="text-xl font-semibold">{{ totalCount() }}</div>
-    </div>
-    <div class="p-4 rounded bg-slate-800">
-      <div class="text-xs text-slate-400">Maximum</div>
-      <div class="text-xl font-semibold">{{ maxValue() }}</div>
-    </div>
-    <div class="p-4 rounded bg-slate-800">
-      <div class="text-xs text-slate-400">Minimum</div>
-      <div class="text-xl font-semibold">{{ minValue() }}</div>
-    </div>
-    <div class="p-4 rounded bg-slate-800">
-      <div class="text-xs text-slate-400">Durchschnitt</div>
-      <div class="text-xl font-semibold">{{ averageValue() }}</div>
-    </div>
-  </div>
-  }
-</div>
-```
-
-### Zum Nachdenken
-
-- Was gehört in `app.html`, und was gehört in das Template einer gerouteten Seite?
-- Welche drei Dinge müssen zusammenkommen, damit eine Seite im `<router-outlet />` erscheint?
-- Warum kann ein `providedIn: 'root'`-Service Daten über einen Seitenwechsel hinweg behalten, obwohl die Seiten-Komponente neu erzeugt wird?
+- Warum behalten deine gespeicherten Werte ihren Zustand beim Wechsel zwischen `/` und `/stats`, obwohl `TrackerPage` dabei zerstört und neu erzeugt wird?
 
 ## Schritt 6: Formulare & Validierung (Reactive Forms)
 
-Jetzt darf der Tracker nicht nur zählen, sondern auch benannte Einträge entgegennehmen. Ein Formular ist dabei der Türsteher: Es prüft Eingaben, bevor wir sie speichern.
+Bisher speichern wir nur nackte Zahlen. Was war die `42` noch gleich? Die Anzahl der Kaffeetassen oder die beste Rundenzeit? Zeit, jedem Eintrag einen Namen zu geben – und einen **Türsteher** einzustellen, der leere oder unsinnige Eingaben gar nicht erst durchlässt!
 
-### Erklärung: Typsichere Formulare mit `ReactiveFormsModule`
+In Angular gibt es dafür **Reactive Forms** (`ReactiveFormsModule`). Dabei definierst du den Bauplan des Formulars typsicher in TypeScript statt wild im HTML herumzuraten:
 
-Für Formulare mit mehreren Feldern und klaren Regeln ist `ReactiveFormsModule` der passende Werkzeugkasten:
+- **`FormGroup`:** Das ganze Formular (unser Klemmbrett).
 
-- **`FormGroup` & `FormControl`:** Bilden Felder und ihre Werte typsicher in TypeScript ab – das Formular hat damit einen klaren Plan statt loser Eingabefelder.
-- **`Validators`:** Prüfen Regeln wie „muss ausgefüllt sein“, „mindestens 1“ oder „höchstens 50 Zeichen“.
-- **`formGroup` & `formControlName`:** Verbinden das HTML-`<form>` mit diesem Plan in TypeScript.
+- **`FormControl`:** Ein einzelnes Eingabefeld auf dem Klemmbrett (mit Startwert und Regeln).
 
-#### Syntax-Beispiel
+- **`Validators`:** Die Prüfregeln für den Türsteher – z. B. `Validators.required` (Pflichtfeld) oder `Validators.minLength(3)` (mindestens 3 Zeichen).
+
+- **`formGroup` & `formControlName`:** Die Steckverbindungen im HTML, die das `<form>`-Tag und die `<input>`-Felder mit deinem TypeScript-Klemmbrett verdrahten.
+
+#### So sieht’s im Code aus
 
 ```typescript
 import { Component } from '@angular/core';
@@ -633,79 +465,123 @@ export class EntryForm {
       nonNullable: true,
       validators: [Validators.required, Validators.minLength(3)],
     }),
-    value: new FormControl(1, {
-      nonNullable: true,
-      validators: [Validators.required, Validators.min(1)],
-    }),
   });
 
   onSubmit() {
     if (this.form.invalid) return;
-    console.log(this.form.getRawValue());
+    const { label } = this.form.getRawValue();
+    console.log('Gespeichert:', label);
     this.form.reset();
   }
 }
 ```
 
-### Praxisaufgabe 6: Benannte Rundenzeiten / Notizen erfassen
+### Praxisaufgabe 6: Benannte Einträge erfassen
 
-Gib den gespeicherten Zahlen einen Namen und verhindere, dass ein leerer oder zu kurzer Eintrag unbemerkt durchs Formular schlüpft:
+1. **Datenmodell aufwerten:** Erstelle ein Interface:
 
-1. Erweitere dein Datenmodell von `number[]` auf ein Interface `HistoryEntry { id: string; label: string; value: number; createdAt: string }` und passe `CounterStorage` entsprechend an.
-2. Erstelle ein Formular mit `ReactiveFormsModule`, über das man beim Speichern optional oder verpflichtend eine **Bezeichnung** (z. B. _„Runde 1“_, mindestens 3 Zeichen) zum aktuellen Zählerstand eingeben kann.
-3. Deaktiviere den Submit-Button über `[disabled]="form.invalid"` und zeige eine rote Fehlermeldung per `@if (form.controls.label.invalid && form.controls.label.touched)` an, wenn die Eingabe zu kurz ist.
+   ```typescript
+   export interface HistoryEntry {
+     id: string;
+     label: string;
+     value: number;
+     createdAt: string;
+   }
+   ```
 
-### Zum Nachdenken
+   Passe `CounterStorage` und `HistoryList` (inklusive `track entry.id` in `@for`!) auf `HistoryEntry[]` an. Für `id` kannst du einfach `crypto.randomUUID()` nutzen.
 
-- Warum liegen die Werte und Validierungsregeln eines Reactive Forms in TypeScript und nicht nur im HTML?
-- Warum ist es hilfreich, eine Fehlermeldung erst anzuzeigen, wenn ein Feld `touched` wurde?
+2. **Formular bauen:** Importiere `ReactiveFormsModule` in `TrackerPage` und lege eine `FormGroup` mit einem Pflichtfeld `label` (mindestens 3 Zeichen) an.
 
----
+3. **Türsteher aktivieren:**
 
-<div style="page-break-before: always;"></div>
+   - Sperre den Speicher-Button mit `[disabled]="form.invalid"`.
+
+   - Zeige eine freundliche rote Hinweiszeile erst dann an, wenn der Nutzer das Feld schon angeklickt und wieder verlassen hat (`touched`):
+
+     ```html
+     @if (form.controls.label.invalid && form.controls.label.touched) {
+     <p class="text-sm text-rose-400">Bitte mindestens 3 Zeichen eingeben.</p>
+     }
+     ```
+
+### Kurz nachgehakt
+
+- Warum nervt es Nutzer, wenn wir `touched` weglassen und sofort beim Laden der Seite rote Fehlermeldungen anzeigen?
+
+- Welchen Vorteil bringt `nonNullable: true` beim `FormControl`, wenn du später `this.form.reset()` aufrufst?
 
 ## Schritt 7: HTTP-Requests, APIs & `toSignal()`
 
-Unser Tracker verlässt jetzt sein gewohntes Zuhause im Browser und fragt einen Server nach Daten. Server sind allerdings keine Gedankenleser – und manchmal antworten sie langsam oder gar nicht. Wir planen deshalb Lade- und Fehlerzustände gleich mit ein.
+Jetzt wagt sich unsere App vor die Haustür ins Internet! Wir fragen eine echte REST-API nach Daten.
 
-### Erklärung: Backend-Kommunikation mit `HttpClient`
+Dabei gilt eine goldene Regel für alle Netzwerk-Anfragen: **Das Internet ist kein Sofort-Automat.** Manchmal dauert die Antwort zwei Sekunden (Ladezustand), manchmal ist der Server im Feierabend (Fehlerzustand), und im besten Fall kommen die Daten sauber an (Erfolgszustand). Eine gute Oberfläche fängt alle drei Fälle ab.
 
-Für REST-APIs stellt Angular `HttpClient` bereit – unser kontrollierter Draht nach draußen:
+### `HttpClient`, Observables & der Brückenschlag zu Signals
 
-- **Aktivierung:** In `app.config.ts` wird `provideHttpClient()` im `providers`-Array eingetragen.
-- **Observables & Signals:** `http.get<T>(url)` liefert zunächst ein RxJS-`Observable`. Mit `toSignal()` (aus `@angular/core/rxjs-interop`) oder `firstValueFrom()` kannst du das Ergebnis in deine Signal-Logik einbinden.
-- **`resource()` / `httpResource()` (ab Angular 19+):** Eine moderne, signalbasierte Möglichkeit, Serverdaten samt Lade- und Fehlerstatus deklarativ zu verwalten.
+- **Aktivieren in `app.config.ts`:** Genau wie beim Router trägst du `provideHttpClient()` in das `providers`-Array ein.
 
-#### Syntax-Beispiel
+- **`HttpClient` injizieren:** `private http = inject(HttpClient);` – und schon kannst du `this.http.get<Todo[]>(url)` aufrufen.
+
+- **Observable vs. Signal:** `HttpClient` liefert aus Tradition ein RxJS-`Observable` zurück (quasi einen Datenstrom, den man abonnieren muss). Damit du im Template trotzdem entspannt mit Signals arbeiten kannst, gibt es zwei bequeme Wege:
+
+  1. Du verwaltest `todos = signal<Todo[]>([])`, `isLoading = signal(true)` und `error = signal<string | null>(null)` im Service oder in der Komponente und befüllst sie im `.subscribe({ next: ..., error: ... })`.
+
+  2. Oder du wandelst ein Observable mit `toSignal()` (aus `@angular/core/rxjs-interop`) direkt in ein Signal um – bzw. nutzt ab Angular 19+ die neuen deklarativen Helfer `resource()` / `httpResource()`.
+
+#### So sieht’s im Code aus
 
 ```typescript
-// app.config.ts
+// src/app/app.config.ts
+import { ApplicationConfig } from '@angular/core';
+import { provideRouter } from '@angular/router';
+import { provideHttpClient } from '@angular/common/http';
+import { routes } from './app.routes';
+
 export const appConfig: ApplicationConfig = {
   providers: [provideRouter(routes), provideHttpClient()],
 };
+```
 
-// Im Service:
+```typescript
+// src/app/services/todo-api.ts
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+
+export interface Todo {
+  id: number;
+  title: string;
+  completed: boolean;
+}
+
 @Injectable({ providedIn: 'root' })
-export class TodoApiService {
+export class TodoApi {
   private http = inject(HttpClient);
 
   getTodos() {
-    return this.http.get<Todo[]>('https://jsonplaceholder.typicode.com/todos?_limit=5');
+    return this.http.get<Todo[]>('https://jsonplaceholder.typicode.com/todos?_limit=10');
   }
 }
 ```
 
-### Praxisaufgabe 7: Externe Daten laden & anzeigen
+### Praxisaufgabe 7: Externe Todos laden & alle Zustände abfangen
 
-Zeit für den ersten Ausflug nach draußen. Die API liefert die Daten – du kümmerst dich darum, dass die App währenddessen nicht so tut, als wäre nichts passiert:
+1. Trage `provideHttpClient()` in `app.config.ts` ein.
 
-1. Aktiviere `provideHttpClient()` in deiner `app.config.ts`.
-2. Erstelle einen Service `ApiService`, der Daten von einer öffentlichen Test-API abruft (z. B. `https://jsonplaceholder.typicode.com/todos?_limit=10`).
-3. Erstelle eine neue Route `/todos` mit einer Komponente `TodosPage`.
-4. Lade die Daten beim Öffnen der Seite, verwalte einen Ladezustand (`isLoading = signal(true)`) sowie einen möglichen Fehlerzustand (`error = signal<string | null>(null)`) und stelle die geladenen Einträge mit `@if` und `@for` sauber gestylt mit Tailwind dar.
+2. Erstelle einen Service `TodoApi`, der über `HttpClient` die ersten 10 Todos von `https://jsonplaceholder.typicode.com/todos?_limit=10` abruft.
 
-### Zum Nachdenken
+3. Lege eine neue Seite `pages/todos-page` an, hänge sie unter `/todos` in `app.routes.ts` ein und ergänze einen Link in deiner Navigation in `app.html`.
 
-- Warum sollte eine Oberfläche Lade-, Erfolgs- und Fehlerzustände unterscheiden?
-- Wann ist es sinnvoll, ein Observable mit `toSignal()` in ein Signal umzuwandeln?
-- Warum ist der API-Aufruf in einem Service oft besser aufgehoben als direkt im Template oder in der Seiten-Komponente?
+4. Lade die Daten beim Start der `TodosPage` (z. B. im `constructor()`), verwalte `isLoading = signal(true)`, `error = signal<string | null>(null)` und `todos = signal<Todo[]>([])` und baue im Template drei klare Ansichten mit `@if` / `@else if` / `@else`:
+
+   - **Lädt noch:** „Lade Aufgaben vom Server...“
+
+   - **Fehler (z. B. URL kurz absichtlich vertippen zum Testen!):** Freundliche Fehlermeldung
+
+   - **Erfolg:** Schicke Liste mit `@for (todo of todos(); track todo.id)`
+
+### Kurz nachgehakt
+
+- Warum ist es eine super Idee, beim Testen die API-URL einmal absichtlich falsch zu schreiben?
+
+- Warum lagern wir `http.get(...)` in einen eigenen Service aus, statt die URL direkt in `TodosPage` zu hartcodieren?
