@@ -1,0 +1,16 @@
+<ul>
+  @for (item of items(); track $index) {
+    <li class="flex items-center justify-between gap-3">
+      <span>{{ item }}</span>
+      <button
+        type="button"
+        (click)="removeIndex.emit($index)"
+        class="text-red-400 hover:text-red-300 cursor-pointer"
+      >
+        ×
+      </button>
+    </li>
+  } @empty {
+    <p class="text-slate-400">Noch keine Werte gemerkt.</p>
+  }
+</ul>
