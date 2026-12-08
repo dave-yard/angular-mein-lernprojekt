@@ -215,6 +215,26 @@ Genau dafür gibt es **Services** – gemeinsame Daten- und Logik-Zentralen im H
 
 - **`@Injectable({ providedIn: 'root' })`:** Sagt Angular: _„Erstelle genau **eine** Instanz dieses Services für die gesamte App und gib sie jedem, der danach fragt.“_
 
+> ### Kurz & knackig (für Bulletpoints)
+>
+> - **Was ist überhaupt eine Instanz?** Eine Klasse (wie `CounterStorage`) ist erst einmal nur der **Bauplan** – die fertige, lebende Kopie im Speicher ist die **Instanz**.
+> - **`@Injectable({ providedIn: 'root' })`:** Sagt Angular: _„Erstelle genau **eine** gemeinsame Instanz dieses Services für die gesamte App und gib jedem, der danach fragt, dieselbe (nicht die gleiche) Kopie.“_
+>
+> Wo liegt der unterschied zwischen die selbe oder die gleiche?
+>
+> - gleiche Tasse: Wenn du zwei Tassen hast, die beide aus demselben Guss stammen, sehen sie gleich aus – aber es sind **zwei verschiedene Tassen**. Jede kann separat gefüllt oder geleert werden.<br>Sie haben zwar denselben Bauplan (Eigenschaften/propertys), aber **unterschiedlichen Inhalt** (Wert der Eigenschaft/value).
+> - dieselbe Tasse: Wenn du nur **eine** Tasse hast und sie an zwei Orten benutzt, greifen beide auf **denselben Inhalt** zu. Wenn du sie leerst, hat niemand mehr was zu trinken.
+>
+> **`inject(CounterStorage)`:** Greift nicht zum Schraubenschlüssel, um ein neues `CounterStorage` zusammenzubauen, sondern holt sich einfach die bereits existierende Instanz aus dem Angular-Regal. Vorrausgesetzt, es existiert schon eine – und das tut es, weil wir `providedIn: 'root'` gesetzt haben.
+>
+> ### Mit Alltagsbild (für Einsteiger)
+>
+> Denk an ein Kochbuch: Das Rezept auf dem Papier ist die **Klasse** (`CounterStorage`). Wenn du daraus tatsächlich einen Kuchen bäckst, steht auf dem Tisch ein konkreter Kuchen – das ist die **Instanz**. Mit `providedIn: 'root'` backt Angular **einen** gemeinsamen Kuchen für die ganze WG, und über `inject(CounterStorage)` bekommt jede Seite genau dieselbe Gabel an diesem einen Kuchen, statt dass jedes Zimmer seinen eigenen bäckt.
+>
+> ### Was das für deinen Verlauf (`history`) bedeutet
+>
+> Weil `TrackerPage` und `StatsPage` beide `inject(CounterStorage)` nutzen, schauen beide auf **denselben** Kuchen im Speicher: Wenn du auf der Tracker-Seite einen Wert merkst, kennt die Statistik-Seite ihn sofort – ganz ohne versteckte Kopien oder doppelte Datenstände.
+
 - **`inject(CounterStorage)`:** Dein Bestellschein in Komponenten (oder anderen Services). Kein langer Konstruktor nötig – du schreibst einfach `private storage = inject(CounterStorage);` als Klassenfeld.
 
 - **`effect(() => { ... })`:** Das Gegenstück zu `computed()`. Während `computed()` einen **neuen Wert ausrechnet**, führt `effect()` eine **Aktion nach außen** aus (einen sogenannten _Seiteneffekt_), sobald sich ein darin gelesenes Signal ändert – zum Beispiel den Verlauf als JSON-Text in `localStorage` zu speichern.
@@ -270,6 +290,8 @@ export class CounterStorage {
 4. Speichere Änderungen an `this.history()` per `effect()` im `constructor()` automatisch in `localStorage`.
 
 5. Hole dir `CounterStorage` per `inject(CounterStorage)` in `App` und teste, ob deine Werte nach `F5` brav wieder auftauchen.
+
+> _Kurz sortiert: inject() schnappt dir Services und Logik für die TypeScript-Klasse, während imports (oben im @Component-Decorator, nicht im Konstruktor) deinem HTML verrät, welche eigenen Tags und Direktiven es kennen darf._
 
 ### Kurz nachgehakt
 
@@ -585,3 +607,65 @@ export class TodoApi {
 - Warum ist es eine super Idee, beim Testen die API-URL einmal absichtlich falsch zu schreiben?
 
 - Warum lagern wir `http.get(...)` in einen eigenen Service aus, statt die URL direkt in `TodosPage` zu hartcodieren?
+
+---
+
+## Antworten auf die Fragen am Ende der Schritte
+
+Die Antworten sind als Erklärung und Orientierung gedacht – nicht als einzig mögliche Formulierung. Die jeweilige Frage steht noch einmal dabei, damit du sie schnell dem passenden Schritt zuordnen kannst.
+
+### Schritt 1: Tooling, Projektstart & der erste Herzschlag
+
+**Frage 1: Warum schreiben wir im Template `{{ count() }}` mit runden Klammern statt nur `{{ count }}`?**  
+**Antwort:** `count` ist ein Signal. Mit `count()` lesen wir den aktuellen Wert aus dem Signal. Ohne Klammern würde das Template nicht den Zählerstand anzeigen.
+
+**Frage 2: Was passiert, wenn du in `app.ts` versehentlich `template` und `templateUrl` gleichzeitig angibst?**  
+**Antwort:** Angular erwartet genau eine Quelle für das Template: entweder HTML direkt in `template` oder eine externe Datei über `templateUrl`. Beides gleichzeitig ist eine ungültige Konfiguration und führt zu einem Fehler.
+
+### Schritt 2: Signals weiterdenken & Template-Control-Flow
+
+**Frage 1: Warum nutzen wir beim Hinzufügen `[...list, this.count()]` statt `list.push(...)`?**  
+**Antwort:** Der Spread-Ausdruck erzeugt ein neues Array. Dadurch erkennt das Signal die Änderung zuverlässig. `push()` verändert dagegen das bestehende Array, ohne dessen Referenz zu ändern; Angular könnte die Änderung deshalb nicht als neuen Signalwert erkennen.
+
+**Frage 2: Wann greifst du zu `computed()` statt zu einem normalen `signal()`?**  
+**Antwort:** Verwende `computed()`, wenn ein Wert aus anderen Signals abgeleitet werden kann, etwa „gerade oder ungerade“. Ein normales `signal()` eignet sich für einen eigenständigen Zustand, der direkt geändert wird, etwa den Zählerstand.
+
+### Schritt 3: Komponenten zerlegen (`input()` & `output()`)
+
+**Frage 1: Warum darf `HistoryList` das `items()`-Signal nicht selbst überschreiben, sondern meldet nur per `output()` den Index nach oben?**  
+**Antwort:** Die Eltern-Komponente besitzt und verwaltet den Verlauf. `HistoryList` bekommt die Daten als Input und meldet über den Output nur, was passieren soll. So bleibt die Quelle der Wahrheit an einer Stelle und die Liste muss keinen fremden Zustand verändern.
+
+**Frage 2: Was bedeutet der Unterstrich `_` in `.filter((_, idx) => idx !== indexToRemove)`?**  
+**Antwort:** Der erste Parameter von `filter()` wäre das aktuelle Element. Da wir es hier nicht brauchen, heißt er `_`. Der zweite Parameter `idx` enthält den Index, den wir zum Entfernen vergleichen.
+
+### Schritt 4: Services, Dependency Injection & `effect()`
+
+**Frage 1: Warum markieren wir `loadFromStorage()` und `storageKey` im Service als `private`?**  
+**Antwort:** Beides sind interne Hilfsmittel des Services und sollen nicht Teil seiner öffentlichen Schnittstelle sein. Andere Klassen sollen den Service über seine dafür vorgesehenen Daten und Methoden verwenden.
+
+**Frage 2: Warum gehört `localStorage.setItem(...)` in ein `effect()` und nicht in ein `computed()`?**  
+**Antwort:** `computed()` berechnet einen Wert aus Signals und soll dabei keine Nebenwirkungen auslösen. `localStorage.setItem(...)` verändert dagegen etwas außerhalb der Signalwelt – genau für solche Aktionen ist `effect()` gedacht.
+
+### Schritt 5: Seiten vorbereiten, dann Routing & Navigation
+
+**Frage 1: Warum wäre der Link `routerLink="/"` auf `/stats` ohne `[routerLinkActiveOptions]="{ exact: true }"` ebenfalls aktiv markiert?**  
+**Antwort:** `routerLinkActive` prüft standardmäßig auch auf Teilübereinstimmungen. Der Root-Pfad `/` passt damit ebenfalls zu einer URL wie `/stats`. `exact: true` verlangt stattdessen eine exakte Übereinstimmung mit `/`.
+
+**Frage 2: Warum behalten deine gespeicherten Werte ihren Zustand beim Wechsel zwischen `/` und `/stats`, obwohl `TrackerPage` dabei zerstört und neu erzeugt wird?**  
+**Antwort:** Der Verlauf liegt im `CounterStorage`-Service und nicht in der Seiten-Komponente. Ein mit `providedIn: 'root'` bereitgestellter Service bleibt app-weit bestehen, während Angular die jeweilige Route-Komponente beim Seitenwechsel austauscht.
+
+### Schritt 6: Formulare & Validierung (Reactive Forms)
+
+**Frage 1: Warum nervt es Nutzer, wenn wir `touched` weglassen und sofort beim Laden der Seite rote Fehlermeldungen anzeigen?**  
+**Antwort:** Beim ersten Anzeigen hat der Nutzer noch gar keine Gelegenheit gehabt, etwas einzugeben. Sofortige Fehlermeldungen wirken daher wie ein Vorwurf für einen Fehler, den er noch nicht machen konnte. `touched` hilft, Hinweise erst nach der Interaktion einzublenden.
+
+**Frage 2: Welchen Vorteil bringt `nonNullable: true` beim `FormControl`, wenn du später `this.form.reset()` aufrufst?**  
+**Antwort:** Ein nicht-nullbares Control wird beim Zurücksetzen auf seinen Startwert zurückgesetzt, statt `null` anzunehmen. Dadurch bleibt auch der TypeScript-Typ des Feldwerts ohne `null`.
+
+### Schritt 7: HTTP-Requests, APIs & `toSignal()`
+
+**Frage 1: Warum ist es eine super Idee, beim Testen die API-URL einmal absichtlich falsch zu schreiben?**  
+**Antwort:** So testest du nicht nur den Erfolgsfall, sondern auch, ob deine App einen Netzwerkfehler erkennt und verständlich anzeigt. Eine gute Fehleransicht sollte nicht erst dann auffallen, wenn ein echter Server ausfällt.
+
+**Frage 2: Warum lagern wir `http.get(...)` in einen eigenen Service aus, statt die URL direkt in `TodosPage` zu hartcodieren?**  
+**Antwort:** Der Service bündelt den Zugriff auf die API an einer Stelle. Dadurch kann die Seite sich auf die Darstellung konzentrieren, und URL oder Ladeverhalten lassen sich leichter wiederverwenden, testen und später ändern.
