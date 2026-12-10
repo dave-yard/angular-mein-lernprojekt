@@ -1,14 +1,15 @@
 import { effect, Injectable, signal } from '@angular/core';
+import type { HistoryEntry } from '../models/history-entry';
 
-const localStorageKey = 'history';
+const localStorageKey = 'history-entry';
 
 @Injectable({
   providedIn: 'root',
 })
 export class CounterStorage {
-  private getStorageList() {
+  private getStorageList(): HistoryEntry[] {
     const raw = localStorage.getItem(localStorageKey);
-    const parsed = raw ? (JSON.parse(raw) as number[]) : [];
+    const parsed = raw ? (JSON.parse(raw) as HistoryEntry[]) : [];
 
     return parsed;
   }
@@ -19,10 +20,11 @@ export class CounterStorage {
     });
   }
 
-  history = signal<number[]>(this.getStorageList());
+  history = signal<HistoryEntry[]>(this.getStorageList());
 
-  add(value: number) {
-    this.history.update((list) => [...list, value]);
+  add(entry: HistoryEntry) {
+    entry.createdAt = new Date().toISOString();
+    this.history.update((list) => [...list, entry]);
   }
 
   removeAt(indexToRemove: number) {

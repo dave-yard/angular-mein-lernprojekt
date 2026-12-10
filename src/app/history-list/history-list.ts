@@ -1,4 +1,5 @@
 import { Component, input, output } from '@angular/core';
+import { HistoryEntry } from '../models/history-entry';
 
 @Component({
   imports: [],
@@ -7,6 +8,6 @@ import { Component, input, output } from '@angular/core';
   templateUrl: './history-list.html',
 })
 export class HistoryList {
-  items = input.required<number[]>();
+  items = input.required<HistoryEntry[]>();
   removeIndex = output<number>();
 }

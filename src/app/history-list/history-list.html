@@ -1,7 +1,7 @@
 <ul>
-  @for (item of items(); track $index) {
+  @for (item of items(); track item.id) {
     <li class="flex items-center justify-between gap-3">
-      <span>{{ item }}</span>
+      <span>{{ item.label }}: {{ item.value }}</span>
       <button
         type="button"
         (click)="removeIndex.emit($index)"

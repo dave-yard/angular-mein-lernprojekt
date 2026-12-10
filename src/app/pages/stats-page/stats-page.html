@@ -1,1 +1,12 @@
 <p>stats-page works!</p>
+<div>
+  @if (totalCount() == 0) {
+    <p>Leider keine Werte für die Statistik vorhanden</p>
+  } @else {
+    <div>
+      <p>totalCount: {{ totalCount() }}</p>
+      <p>minValue: {{ minValue() }}</p>
+      <p>average: {{ averageValue() }}</p>
+    </div>
+  }
+</div>
