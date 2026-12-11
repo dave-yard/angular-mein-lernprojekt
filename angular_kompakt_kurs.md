@@ -655,16 +655,25 @@ Bisher speichern wir nur nackte Zahlen. Was war die `42` noch gleich? Die Anzahl
 
 ### Welche Formular-Variante nutzen wir hier?
 
-In diesem Kurs setzen wir auf **Reactive Forms** (`ReactiveFormsModule`). Dabei definierst du den Bauplan des Formulars typsicher in TypeScript statt wild im HTML herumzuraten – das passt perfekt zu unserem Architekturstil mit klarer Trennung zwischen TypeScript-Logik und Template:
+In diesem Kurs setzen wir auf **Reactive Forms** (`ReactiveFormsModule`). Dabei definierst du den Bauplan des Formulars typsicher in TypeScript, statt wild im HTML herumzuraten, weil alles überladen ist – das passt perfekt zu unserem Architekturstil mit klarer Trennung zwischen TypeScript-Logik und Template.
 
-- **`FormGroup`:** Das ganze Formular (unser Klemmbrett).
-- **`FormControl`:** Ein einzelnes Eingabefeld auf dem Klemmbrett (mit Startwert und Regeln).
-- **`Validators`:** Die Prüfregeln für den Türsteher – z. B. `Validators.required` (Pflichtfeld) oder `Validators.minLength(3)` (mindestens 3 Zeichen).
-- **`[formGroup]` & `formControlName`:** Die Steckverbindungen im HTML, die das `<form>`-Tag und die `<input>`-Felder mit deinem TypeScript-Klemmbrett verdrahten.
+Keine Sorge, falls sich der Zusammenbau anfangs wie IKEA ohne Anleitung anfühlt: Du brauchst dafür **keine dritte Geheimdatei**. Das Ganze ist lediglich ein Zwei-Dateien-Team aus deiner **Komponenten-Logik (`.ts`)** und deinem **HTML-Template (`.html`)**:
+
+- **`FormGroup`:** Das ganze Formular (unser Klemmbrett in der `.ts`-Datei).
+- **`FormControl`:** Ein einzelnes Eingabefeld auf dem Klemmbrett (mit Startwert und Regeln, auch in der .ts).
+- **`Validators`:** Unsere Türsteher – sie entscheiden, wer reindarf und wer draußen bleibt:
+- `Validators.required` – Kein Eintritt ohne Namen.
+- `Validators.minLength(3)` – „Hi“ reicht nicht, mindestens 3 Zeichen bitte.
+- `Validators.maxLength(30)` – Wir wollen ein Label, keinen Roman.
+- `Validators.min(1)` / `Validators.max(100)` – Perfekt für Zahlenfelder (damit niemand `-5` Kaffeetassen trinkt).
+- `Validators.pattern(/^[a-zA-ZäöüÄÖÜß\s-]+$/)` – Für Spezialfälle, wenn Emojis oder Sonderzeichen Hausverbot haben.
 
 #### So sieht’s im Code aus (Reactive Forms)
 
+**1. Die Logik & der Bauplan (`tracker-page.ts`)**
+
 ```typescript
+// Datei: tracker-page.ts (Hier steht das Klemmbrett mit allen Regeln)
 import { Component, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { CounterStorage } from '../../counter-storage';
@@ -672,16 +681,18 @@ import { CounterStorage } from '../../counter-storage';
 @Component({
   selector: 'app-tracker-page',
   imports: [ReactiveFormsModule],
-  templateUrl: './tracker-page.html',
+  templateUrl: './tracker-page.html', // <-- Hier verknüpft Angular die HTML-Datei (Template)
 })
 export class TrackerPage {
   private storage = inject(CounterStorage);
   count = signal(0);
 
+  // Unser Klemmbrett heißt "form" -> genau diesen Namen nutzt gleich [formGroup]="form" im HTML
   form = new FormGroup({
+    // Das Feld heißt "label" -> genau diesen Namen nutzt gleich formControlName="label" im HTML
     label: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.minLength(3)],
+      validators: [Validators.required, Validators.minLength(3), Validators.maxLength(30)],
     }),
   });
 
@@ -699,9 +710,17 @@ export class TrackerPage {
 }
 ```
 
+**2. Das Template (`tracker-page.html`)**
+
+- **`[formGroup]` & `formControlName`:** Die Steckverbindungen im HTML (`.html`-Datei). Sie greifen direkt auf das Klemmbrett aus deiner `.ts`-Datei zu – ohne extra Datei dazwischen.
+
 ```html
+<!-- Datei: tracker-page.html (dockt direkt an tracker-page.ts an) -->
+
+<!-- [formGroup]="form" stöpselt dieses Formular an "form" aus der .ts-Datei -->
 <form [formGroup]="form" (ngSubmit)="onSubmit()" class="flex flex-col gap-2">
   <div class="flex gap-2">
+    <!-- formControlName="label" stöpselt dieses Input-Feld an "label" auf dem Klemmbrett -->
     <input
       type="text"
       formControlName="label"
@@ -717,32 +736,33 @@ export class TrackerPage {
     </button>
   </div>
 
+  <!-- Der Türsteher meldet sich, sobald das Feld angefasst wurde, aber die Regeln nicht erfüllt -->
   @if (form.controls.label.invalid && form.controls.label.touched) {
-  <p class="text-sm text-rose-400">Bitte mindestens 3 Zeichen eingeben.</p>
+  <p class="text-sm text-rose-400">Bitte mindestens 3 und maximal 30 Zeichen eingeben.</p>
   }
 </form>
 ```
 
 ---
 
-### Blick über den Tellerrand: Die drei Formular-Setups in Angular
-
-Angular kennt nicht nur einen Weg für Formulare, sondern gleich drei (stand Dezember 2026) – alle aus der `@angular/forms`-Familie, aber mit ganz unterschiedlichem Charakter:
-
-#### 1. Reactive Forms (`ReactiveFormsModule`) – _Das Präzisions-Klemmbrett in TypeScript_
-
-- **Prinzip:** Du baust `FormGroup` und `FormControl` explizit in TypeScript und hängst sie per `[formGroup]` und `formControlName` ins HTML.
-- **Vergleich:** Wie ein Pilot mit Checkliste im Cockpit – du hast volle Kontrolle über jeden Zustand, kannst alles super per Unit-Test prüfen und komplexe dynamische Formulare sauber steuern.
-
-#### 2. Template-Driven Forms (`FormsModule`) – _Der Direkt-Draht ins HTML_
-
-- **Prinzip:** Du arbeitest direkt im Template mit `[(ngModel)]` und HTML-Validatoren (`required`, `minlength="3"`). Angular baut die zugehörigen Controls unsichtbar im Hintergrund.
-- **Vergleich:** Wie ein Schnellkochtopf für einfache Gerichte – für ein einzelnes Suchfeld blitzschnell geschrieben, aber bei verschachtelten Formularen verlierst du im HTML schneller den Überblick.
-
-#### 3. Signal Forms (`@angular/forms/signals`) – _Die Signal-native Synchronisation (ab Angular v21+)_
-
-- **Prinzip:** Statt klassischer `FormControl`-Objekte nutzt du `form(...)` und die `FormField`-Direktive aus `@angular/forms/signals` (siehe offizieller Guide: `angular.dev/guide/forms/signals/overview`). Formular-Modell, Validierungs-Schemas (z. B. mit `required`, `minLength`) und UI-Inputs sind direkt über Signals typsicher miteinander verzahnt.
-- **Vergleich:** Wie ein modernes Smart-Home mit echten Sensoren statt Kabelsalat – Modell, Feldzustand (`valid()`, `touched()`, `errors()`) und Input-Element laufen ohne manuelle Brücken im Gleichschritt.
+> ### Blick über den Tellerrand: Die drei Formular-Setups in Angular
+>
+> Angular kennt nicht nur einen Weg für Formulare, sondern gleich drei _(stand Dezember 2026)_ – alle aus der `@angular/>forms`-Familie, aber mit ganz unterschiedlichem Charakter:
+>
+> #### 1. Reactive Forms (`ReactiveFormsModule`) – _Das Präzisions-Klemmbrett in TypeScript aktuell am verbreitesten_
+>
+> - **Prinzip:** Du baust `FormGroup` und `FormControl` explizit in TypeScript und hängst sie per `[formGroup]` und `formControlName` ins HTML.
+> - **Vergleich:** Wie ein Pilot mit Checkliste im Cockpit – du hast volle Kontrolle über jeden Zustand, kannst alles super per Unit-Test prüfen und komplexe dynamische Formulare sauber steuern.
+>
+> #### 2. Template-Driven Forms (`FormsModule`) – _Der Direkt-Draht ins HTML, alte Variante_
+>
+> - **Prinzip:** Du arbeitest direkt im Template mit `[(ngModel)]` und HTML-Validatoren (`required`, `minlength="3"`). Angular baut die zugehörigen Controls unsichtbar im Hintergrund.
+> - **Vergleich:** Wie ein Schnellkochtopf für einfache Gerichte – für ein einzelnes Suchfeld blitzschnell geschrieben, aber bei verschachtelten Formularen verlierst du im HTML schneller den Überblick. Da alles in einer Datei passiert, ist die Typ-Sicherheit eher locker. Die Unit-Tests sind schwieriger, weil die Logik im Template steckt. Und du suchst ewig nach dem richtigen `#labelCtrl="ngModel"`-Alias, um den Feldzustand abzufragen.
+>
+> #### 3. Signal Forms (`@angular/forms/signals`) – _Die Signal-native Synchronisation (ab Angular v21+), neuste Version_
+>
+> - **Prinzip:** Statt klassischer `FormControl`-Objekte nutzt du `form(...)` und die `FormField`-Direktive aus `@angular/forms/signals` (siehe offizieller Guide: `angular.dev/guide/forms/signals/overview`). Formular-Modell, Validierungs-Schemas (z. B. mit `required`, `minLength`) und UI-Inputs sind direkt über Signals typsicher miteinander verzahnt.
+> - **Vergleich:** Wie ein modernes Smart-Home mit echten Sensoren statt Kabelsalat – Modell, Feldzustand (`valid()`, `touched()`, `errors()`) und Input-Element laufen ohne manuelle Brücken im Gleichschritt. Auch hier werden sowohl die .ts-Logik als auch das Template sauber getrennt, aber die Bindings sind typsicherer und kompakter als bei klassischen Reactive Forms. Außerdem entfällt der Boilerplate-Code für `FormGroup` und `FormControl` – du definierst nur noch das Signal-Modell und die Validierungsregeln. Bis sich das etabliert hat, ist Reactive Forms aber noch die verbreitetere Wahl.
 
 | Merkmal                       | Reactive Forms _(hier genutzt)_      | Template-Driven Forms             | Signal Forms (`@angular/forms/signals`)    |
 | :---------------------------- | :----------------------------------- | :-------------------------------- | :----------------------------------------- |
@@ -752,25 +772,29 @@ Angular kennt nicht nur einen Weg für Formulare, sondern gleich drei (stand Dez
 | **Typ-Sicherheit**            | Hoch (mit `nonNullable: true`)       | Eher locker / template-zentriert  | Sehr hoch (typsichere Schemas & Bindings)  |
 | **Beste Wahl für**            | Strukturierte/dynamische Formulare   | Sehr simple Formulare             | Neue Signal-Apps (ab Angular v21+)         |
 
-### Was würde sich bei unserem Formular mit den anderen Setups ändern?
+> ### Was würde sich bei unserem Formular mit den anderen Setups ändern?
 
-Angenommen, wir würden genau dasselbe `label`-Feld mit einem der anderen Ansätze umsetzen:
+> Angenommen, wir würden genau dasselbe `label`-Feld mit einem der anderen Ansätze umsetzen:
 
-- **Umstieg auf Template-Driven Forms (`FormsModule`):**
-  1. Du ersetzt `ReactiveFormsModule` durch `FormsModule`.
-  2. Statt `new FormGroup(...)` reicht ein einfaches Property oder Signal `label = ''` in der Klasse.
-  3. Im HTML bindest du `<input [(ngModel)]="label" name="label" required minlength="3" #labelCtrl="ngModel" />`.
-  4. Statt `form.controls.label.touched` prüfst du `labelCtrl.invalid && labelCtrl.touched`, und zum Zurücksetzen nutzt du eine Formular-Referenz `#entryForm="ngForm"` mit `entryForm.resetForm()`.
+> - **Umstieg auf Template-Driven Forms (`FormsModule`):**
+>   _Falls du es mal ausprobieren willst_
+>
+> 1.  Du ersetzt `ReactiveFormsModule` durch `FormsModule`.
+> 2.  Statt `new FormGroup(...)` reicht ein einfaches Property oder Signal `label = ''` in der Klasse.
+> 3.  Im HTML bindest du `<input [(ngModel)]="label" name="label" required minlength="3" #labelCtrl="ngModel" />`.
+> 4.  Statt `form.controls.label.touched` prüfst du `labelCtrl.invalid && labelCtrl.touched`, und zum Zurücksetzen nutzt du eine Formular-Referenz `#entryForm="ngForm"` mit `entryForm.resetForm()`.
 
-- **Umstieg auf Signal Forms (`@angular/forms/signals`, ab Angular v21+):**
-  1. Du importierst `form`, `FormField` und Validatoren wie `required` / `minLength` aus `@angular/forms/signals` und packst `FormField` in `imports: [FormField]`.
-  2. Statt `FormGroup` definierst du ein Signal-Modell (`entryModel = signal({ label: '' })`) und erzeugst daraus per `entryForm = form(this.entryModel, (schema) => { required(schema.label); minLength(schema.label, 3); })` das Signal-Formular.
-  3. Im HTML ersetzt du `formControlName="label"` durch `[formField]="entryForm.label"`.
-  4. Feldzustände liest du direkt als Signals (`entryForm.label().invalid() && entryForm.label().touched()`) und beim Reset setzt du einfach `this.entryModel.set({ label: '' })` zurück.
+> - **Umstieg auf Signal Forms (`@angular/forms/signals`, ab Angular v21+):**
+>   _Falls du es mal ausprobieren willst_
+>
+> 1.  Du importierst `form`, `FormField` und Validatoren wie `required` / `minLength` aus `@angular/forms/signals` und packst >`FormField` in `imports: [FormField]`.
+> 2.  Statt `FormGroup` definierst du ein Signal-Modell (`entryModel = signal({ label: '' })`) und erzeugst daraus per >`entryForm = form(this.entryModel, (schema) => { required(schema.label); minLength(schema.label, 3); })` das Signal-Formular.
+> 3.  Im HTML ersetzt du `formControlName="label"` durch `[formField]="entryForm.label"`.
+> 4.  Feldzustände liest du direkt als Signals (`entryForm.label().invalid() && entryForm.label().touched()`) und beim Reset setzt du einfach `this.entryModel.set({ label: '' })` zurück.
 
 ---
 
-### Praxisaufgabe 6: Benannte Einträge erfassen
+### Praxisaufgabe 6: Benannte Einträge erfassen (Reactive Forms)
 
 1. **Datenmodell aufwerten:** Erstelle ein Interface (z. B. in `src/app/models/history-entry.ts` oder direkt in `counter-storage.ts`):
 

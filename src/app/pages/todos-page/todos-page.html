@@ -1,0 +1,20 @@
+<ul>
+  @if (isLoading()) {
+    <p class="text-slate-400">Lade Todos…</p>
+  } @else {
+    @for (item of todoList(); track item.id) {
+      <li class="flex items-center justify-between gap-3">
+        <span>{{ item.id }}: {{ item.title }} : {{ item.completed }}</span>
+        <!-- <button
+        type="button"
+        (click)="removeIndex.emit($index)"
+        class="text-red-400 hover:text-red-300 cursor-pointer"
+      >
+        ×
+      </button> -->
+      </li>
+    } @empty {
+      <p class="text-slate-400">Noch keine Werte gemerkt.</p>
+    }
+  }
+</ul>
