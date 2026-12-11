@@ -545,7 +545,26 @@ export const routes: Routes = [
 > path: '' ist die StartSeite (http://localhost:4200/), <br>path: 'stats' hierüber findet man in der URL-Leiste im Browser die StatsPage (http://localhost:4200/stats).
 
 - **Kein führender Slash:** Im `routes`-Array schreibst du `'stats'`, nicht `'/stats'`. Der leere String `''` steht für die Startseite (`/`).
-- **Bonus-Wissen (Lazy Loading):** Bei großen Seiten kannst du statt `component: StatsPage` auch `loadComponent: () => import('./pages/stats-page/stats-page').then(m => m.StatsPage)` schreiben – dann wird der Code dieser Seite erst heruntergeladen, wenn wirklich jemand draufklickt.
+
+> - **Bonus-Wissen (Lazy Loading):** Bei großen Seiten kannst du statt `component: StatsPage` auch `loadComponent: () => import('./pages/stats-page/stats-page').then(m => m.StatsPage)` schreiben – dann wird der Code dieser Seite erst heruntergeladen, wenn wirklich jemand draufklickt.
+>
+> ### Vorteile
+>
+> - **Kleineres Initial-Bundle:** Der Code der Seite landet nicht im ersten Bundle beim Start der App, sondern in einem eigenen Chunk. Das verkürzt oft die anfängliche Ladezeit (`First Contentful Paint` / `Time to Interactive`).
+> - **Nur laden, was genutzt wird:** Seiten wie Admin-Bereiche, komplexe Statistiken oder seltene Unterseiten werden gar nicht erst heruntergeladen, wenn der Nutzer sie nie aufruft.
+> - **Feingranular als `loadChildren`:** Du musst nicht gleich ein ganzes Feature-Set oder einen ganzen Route-Baum kapseln, sondern kannst gezielt einzelne große Komponenten verzögert laden.
+> - **Gute Basis für Code-Splitting:** Schwere Abhängigkeiten (z. B. Chart-Bibliotheken, Editoren oder große Tabellen), die nur auf dieser Seite stecken, wandern automatisch mit in den Lazy-Chunk.
+>
+> ### Nachteile
+>
+> - **Kurze Verzögerung beim ersten Öffnen:** Beim allerersten Klick auf die Route muss der Browser den Chunk erst nachladen und parsen. Bei langsamer Verbindung oder großen Chunks merkt man das – ein Router-Loading-Indikator hilft hier.
+> - **Fehleranfälligkeit bei Deployments / Netzwerk:** Schlägt der Chunk-Download fehl (z. B. Netzwerkabbruch oder nach einem neuen Deployment, wenn alte Chunk-Hashes nicht mehr existieren), wirft die Navigation einen Fehler, den du sauber abfangen solltest.
+> - **Mehr Setup bei vielen kleinen Seiten:** Für winzige Komponenten lohnt sich der Overhead kaum – viele Mini-Chunks können durch HTTP-Requests und Bundle-Grenzen sogar suboptimal sein.
+> - **Etwas weniger statische Sichtbarkeit im Code:** Der Import passiert dynamisch zur Laufzeit statt als direkter statischer >Import; IDEs und Refactorings funktionieren zwar meist gut, aber die Abhängigkeit ist indirekter.
+>
+> ### Faustregel
+>
+> Für **große oder selten besuchte Seiten** (wie `StatsPage` mit schweren Modulen) ist `loadComponent` meist ein klarer Gewinn. Für **kleine, sofort benötigte Seiten** (wie Login oder Startseite) bringt es wenig bis gar nichts.
 
 #### 2. Der Anschluss im Sicherungskasten: `src/app/app.config.ts`
 
@@ -564,10 +583,10 @@ export const appConfig: ApplicationConfig = {
 
 #### 3. Die Bühne & die Wegweiser: `src/app/app.ts` und `src/app/app.html`
 
-In `app.html` bleibt alles stehen, was auf **jeder** Seite sichtbar sein soll (z. B. die Navigationsleiste). Dort, wo die Seiten wechseln sollen, setzt du den Platzhalter `<router-outlet />`.
+In `app.html` bleibt alles stehen, was auf **jeder** Seite sichtbar sein soll (z. B. die Navigationsleiste `<nav>` ). <br>Dort, wo die jeweiligen Seiten angezeigt werden sollen, setzt du den Platzhalter `<router-outlet />`.
 
-- **Wichtig für Links:** Nimm niemals `<a href="/stats">`, sonst lädt der Browser die komplette Seite neu! Mit `routerLink="/stats"` fängt Angular den Klick ab und wechselt die Seite intern.
-- **Der `exact: true`-Trick:** `routerLinkActive` hebt den aktiven Link optisch hervor. Da `/stats` ebenfalls mit `/` anfängt, wäre der Link `routerLink="/"` ohne `[routerLinkActiveOptions]="{ exact: true }"` **immer** mitbeleuchtet. Mit `exact: true` leuchtet „Tracker“ wirklich nur auf `/`.
+- **Wichtig für Links (beim routing):** Nimm niemals `<a href="/stats">`, sonst lädt der Browser die komplette Seite neu! Mit `routerLink="/stats"` fängt Angular den Klick ab und wechselt die Seite intern.
+- **Der exact: true-Trick:** Ohne [routerLinkActiveOptions]="{ exact: true }" passt routerLink="/" auch auf Pfade wie /stats und bleibt dauerhaft aktiv. Mit exact: true gilt er nur exakt für / `[routerLinkActiveOptions]="{ exact: true }"`.
 
 ```typescript
 // src/app/app.ts
